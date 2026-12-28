@@ -2,6 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "erp_quiz_state_v1";
+  const STATE_VERSION = 2;
   const THEME_KEY = "erp_quiz_theme_v1";
   const LETTERS = ["A", "B", "C", "D"];
   const QUESTIONS = (Array.isArray(window.ERP_QUESTIONS) ? window.ERP_QUESTIONS : []).map((q) => ({
@@ -60,10 +61,11 @@
   // ---- Persistent state ----
   function defaultState() {
     return {
+      version: STATE_VERSION,
       // history[id] = { correct: number, wrong: number, lastChoice: "A"|..., lastCorrect: boolean, ts: number }
       history: {},
-      // wrongSet: array of question ids currently in wrong bank (seeded lazily or via actions)
-      wrongIds: QUESTIONS.filter((q) => q.origWrong).map((q) => q.id),
+      // wrongIds: starts empty for every user — only personal wrong answers are added automatically
+      wrongIds: [],
       bookmarks: [],
       streak: 0,
       bestStreak: 0,
@@ -83,12 +85,26 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
+      const history = parsed.history || {};
+      let wrongIds = Array.isArray(parsed.wrongIds) ? parsed.wrongIds : [];
+      // Migrate v1 -> v2: remove pre-seeded origWrong items unless this user actually got them wrong
+      if (!parsed.version || parsed.version < 2) {
+        wrongIds = wrongIds.filter((id) => {
+          const q = byId.get(id);
+          if (q?.origWrong) {
+            const h = history[id];
+            return Boolean(h && h.wrong > 0);
+          }
+          return true;
+        });
+      }
       return {
         ...defaultState(),
         ...parsed,
+        version: STATE_VERSION,
         opts: { ...defaultState().opts, ...(parsed.opts || {}) },
-        history: parsed.history || {},
-        wrongIds: Array.isArray(parsed.wrongIds) ? parsed.wrongIds : [],
+        history,
+        wrongIds,
         bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
       };
     } catch {
@@ -294,14 +310,11 @@
 
     $("filteredCountHint").textContent = `目前條件符合 ${filtered.length} 題`;
     $("modeWrongDesc").textContent = state.wrongIds.length
-      ? `目前有 ${state.wrongIds.length} 題待複習（含原卷錯題）。`
-      : "目前沒有待複習錯題，表現超棒！";
+      ? `目前有 ${state.wrongIds.length} 題個人錯題待複習。`
+      : "目前沒有錯題！只有你在本裝置答錯的題目會收進來。";
     $("modeBookmarkDesc").textContent = state.bookmarks.length
       ? `已收藏 ${state.bookmarks.length} 道重點題目。`
       : "點擊答題畫面右上角星號即可收藏。";
-
-    const origWrongCount = QUESTIONS.filter((q) => q.origWrong).length;
-    $("btnQuickOrigWrong").textContent = `重練原卷錯題 (${origWrongCount} 題)`;
 
     if (state.lastSeqIndex > 0 && state.lastSeqIndex < filtered.length) {
       $("btnResume").textContent = `繼續順序刷題（第 ${state.lastSeqIndex + 1} 題）`;
@@ -457,7 +470,6 @@
     $("qOriginalId").textContent = `#${q.id}`;
     $("qSourceTag").textContent = sourceLabel(q);
     $("qCategory").textContent = q.category;
-    $("qOrigWrongTag").classList.toggle("hidden", !q.origWrong);
 
     const group = dupGroups.get(questionSignature(q)) || [];
     const dupTag = $("qDupTag");
@@ -828,7 +840,6 @@
         : h.lastCorrect
           ? `<span class="badge badge-ok">答對</span>`
           : `<span class="badge badge-err">答錯</span>`;
-      const origBadge = q.origWrong ? `<span class="badge badge-warn">原卷錯題</span>` : "";
 
       const opts = q.options.map((text, idx) => {
         const letter = LETTERS[idx];
@@ -843,7 +854,6 @@
               <span class="badge badge-id">#${q.id}</span>
               <span class="badge badge-cat">${escapeHtml(sourceLabel(q))}</span>
               <span class="badge badge-cat">${escapeHtml(q.category)}</span>
-              ${origBadge}
               ${histBadge}
               ${dupBadge}
             </div>
@@ -919,7 +929,20 @@
     });
 
     $("btnResume").addEventListener("click", () => startSession("sequential"));
-    $("btnQuickOrigWrong").addEventListener("click", () => startSession("origWrong"));
+    $("btnQuickRandom").addEventListener("click", () => startSession("random"));
+    $("btnLoadOrigWrong").addEventListener("click", () => {
+      const origIds = QUESTIONS.filter((q) => q.origWrong).map((q) => q.id);
+      let added = 0;
+      for (const id of origIds) {
+        if (!state.wrongIds.includes(id)) {
+          state.wrongIds.push(id);
+          added++;
+        }
+      }
+      saveState();
+      renderDashboard();
+      showToast(added ? `已匯入 ${added} 題原卷參考錯題至個人錯題本` : "原卷 5 題錯題已在你的錯題本中");
+    });
 
     $("filterSource").addEventListener("change", (e) => {
       state.opts.source = e.target.value;
@@ -966,7 +989,7 @@
       e.target.value = "";
     });
     $("btnReset").addEventListener("click", () => {
-      if (!window.confirm("確定要清空所有作答紀錄與收藏嗎？（會保留原卷 5 題錯題標記）")) return;
+      if (!window.confirm("確定要清空所有作答紀錄、個人錯題與收藏嗎？")) return;
       state = defaultState();
       saveState();
       initSelects();
