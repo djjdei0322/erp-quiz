@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Workflow ERP 刷題系統｜200 題完整題庫</title>
+  <title>Workflow ERP 刷題系統｜271 題完整題庫</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -16,7 +16,7 @@
         <span class="brand-mark">ERP</span>
         <span class="brand-text">
           <strong>Workflow ERP 刷題系統</strong>
-          <small id="brandSub">200 題完整題庫</small>
+          <small id="brandSub">271 題完整題庫</small>
         </span>
       </button>
 
@@ -27,7 +27,7 @@
 
       <div class="topbar-actions">
         <div class="mini-stat" title="目前已作答題數與正確率">
-          <span id="miniAnswered">0/200</span>
+          <span id="miniAnswered">0/271</span>
           <span class="dot">·</span>
           <span id="miniAccuracy">--%</span>
           <span class="streak-pill hidden" id="miniStreak">🔥 0</span>
@@ -49,9 +49,9 @@
       <div class="hero-card">
         <div class="hero-copy">
           <span class="eyebrow">鼎新 Workflow ERP / GP 配銷模組</span>
-          <h1>高效刷題，一次熟記 200 題</h1>
+          <h1>高效刷題，一次熟記 271 題</h1>
           <p class="hero-desc">
-            完整收錄 200 道單選題（含原卷錯題標記），支援順序、隨機、模擬測驗、背題與錯題自動收集，進度自動儲存在瀏覽器。
+            收錄原題庫 200 題與中華企業資源規劃學會（CERPS）A011 配銷模組參考題 71 題，支援來源切換、去重、隨機、模擬測驗、背題與錯題自動收集，進度自動儲存在瀏覽器。
           </p>
           <div class="hero-cta">
             <button class="btn btn-primary" id="btnResume" type="button">開始順序刷題</button>
@@ -61,7 +61,7 @@
         <div class="kpi-grid">
           <div class="kpi-card">
             <span class="kpi-label">有效題數</span>
-            <strong class="kpi-value" id="kpiTotal">200</strong>
+            <strong class="kpi-value" id="kpiTotal">271</strong>
             <small class="kpi-sub" id="kpiDupInfo">含 0 題重複題</small>
           </div>
           <div class="kpi-card">
@@ -85,6 +85,14 @@
       <!-- Filter & Settings Panel -->
       <div class="panel settings-panel">
         <div class="settings-row">
+          <div class="setting-group">
+            <label for="filterSource">題庫來源</label>
+            <select id="filterSource" class="select">
+              <option value="ALL">全部題庫</option>
+              <option value="orig">原題庫</option>
+              <option value="A011">CERPS A011</option>
+            </select>
+          </div>
           <div class="setting-group">
             <label for="filterCategory">模組範圍</label>
             <select id="filterCategory" class="select">
@@ -111,7 +119,7 @@
       <!-- Practice Modes -->
       <div class="section-head">
         <h2>選擇練習模式</h2>
-        <span class="muted" id="filteredCountHint">目前條件符合 200 題</span>
+        <span class="muted" id="filteredCountHint">目前條件符合 271 題</span>
       </div>
       <div class="mode-grid">
         <button class="mode-card" data-mode="sequential" type="button">
@@ -220,6 +228,7 @@
         <div class="quiz-card-head">
           <div class="tag-row">
             <span class="badge badge-id" id="qOriginalId">#1</span>
+            <span class="badge badge-cat" id="qSourceTag">原題庫</span>
             <span class="badge badge-cat" id="qCategory">訂單管理</span>
             <span class="badge badge-warn hidden" id="qOrigWrongTag">原卷錯題</span>
             <span class="badge badge-muted hidden" id="qDupTag">有重複題</span>
@@ -302,8 +311,13 @@
     <section id="viewBank" class="view">
       <div class="panel bank-toolbar">
         <div class="bank-search-row">
-          <input type="search" id="bankSearch" class="input" placeholder="搜尋題目關鍵字、選項或題號（例如：結案碼、盤點、165）…" />
-          <select id="bankCategory" class="select">
+          <input type="search" id="bankSearch" class="input" placeholder="搜尋題目關鍵字、選項或題號（例如：結案碼、盤點、A011、205）…" />
+          <select id="bankSource" class="select" aria-label="題庫來源">
+            <option value="ALL">全部來源</option>
+            <option value="orig">原題庫</option>
+            <option value="A011">CERPS A011</option>
+          </select>
+          <select id="bankCategory" class="select" aria-label="模組分類">
             <option value="ALL">全部模組</option>
           </select>
           <label class="toggle-chip">
