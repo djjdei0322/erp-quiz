@@ -51,11 +51,11 @@
           <span class="eyebrow">鼎新 Workflow ERP / GP 配銷模組</span>
           <h1>高效刷題，一次熟記 271 題</h1>
           <p class="hero-desc">
-            收錄原題庫 200 題與中華企業資源規劃學會（CERPS）A011 配銷模組參考題 71 題，支援來源切換、去重、隨機、模擬測驗、背題與錯題自動收集，進度自動儲存在瀏覽器。
+            收錄原題庫 200 題與中華企業資源規劃學會（CERPS）A011 配銷模組參考題 71 題，支援來源切換、去重、隨機、模擬測驗、背題與錯題自動收集。每位使用者的作答、錯題與收藏僅存在自己瀏覽器，彼此完全獨立。
           </p>
           <div class="hero-cta">
             <button class="btn btn-primary" id="btnResume" type="button">開始順序刷題</button>
-            <button class="btn btn-secondary" id="btnQuickOrigWrong" type="button">重練原卷錯題 (5 題)</button>
+            <button class="btn btn-secondary" id="btnQuickRandom" type="button">快速隨機刷題</button>
           </div>
         </div>
         <div class="kpi-grid">
@@ -143,7 +143,7 @@
         <button class="mode-card" data-mode="wrong" type="button">
           <span class="mode-icon icon-rose">!</span>
           <strong>錯題複習</strong>
-          <p id="modeWrongDesc">練習答錯的題目與原卷錯題。</p>
+          <p id="modeWrongDesc">只收集你在本裝置答錯的題目，與他人完全獨立。</p>
         </button>
 
         <button class="mode-card" data-mode="bookmarks" type="button">
@@ -192,9 +192,10 @@
       <div class="panel data-panel">
         <div>
           <strong>學習紀錄管理</strong>
-          <p class="muted">所有作答、錯題與收藏紀錄自動儲存在本機瀏覽器。</p>
+          <p class="muted">作答、錯題與收藏皆僅儲存在你自己的瀏覽器，不會與其他使用者共用。</p>
         </div>
         <div class="data-actions">
+          <button class="btn btn-ghost btn-sm" id="btnLoadOrigWrong" type="button" title="將原考卷標記的 5 題錯題加入你的個人錯題本">匯入原卷錯題 (5)</button>
           <button class="btn btn-ghost btn-sm" id="btnExport" type="button">匯出進度</button>
           <label class="btn btn-ghost btn-sm file-label">
             匯入進度
@@ -230,7 +231,6 @@
             <span class="badge badge-id" id="qOriginalId">#1</span>
             <span class="badge badge-cat" id="qSourceTag">原題庫</span>
             <span class="badge badge-cat" id="qCategory">訂單管理</span>
-            <span class="badge badge-warn hidden" id="qOrigWrongTag">原卷錯題</span>
             <span class="badge badge-muted hidden" id="qDupTag">有重複題</span>
           </div>
           <div class="card-head-actions">
@@ -333,8 +333,7 @@
           <button class="pill-tab active" data-status="all" type="button">全部</button>
           <button class="pill-tab" data-status="unanswered" type="button">未作答</button>
           <button class="pill-tab" data-status="correct" type="button">答對</button>
-          <button class="pill-tab" data-status="wrong" type="button">答錯</button>
-          <button class="pill-tab" data-status="origWrong" type="button">原卷錯題</button>
+          <button class="pill-tab" data-status="wrong" type="button">我的錯題</button>
           <button class="pill-tab" data-status="bookmarked" type="button">收藏</button>
           <button class="pill-tab" data-status="dup" type="button">重複題</button>
         </div>
