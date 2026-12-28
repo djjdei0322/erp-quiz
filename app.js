@@ -4,7 +4,18 @@
   const STORAGE_KEY = "erp_quiz_state_v1";
   const THEME_KEY = "erp_quiz_theme_v1";
   const LETTERS = ["A", "B", "C", "D"];
-  const QUESTIONS = Array.isArray(window.ERP_QUESTIONS) ? window.ERP_QUESTIONS : [];
+  const QUESTIONS = (Array.isArray(window.ERP_QUESTIONS) ? window.ERP_QUESTIONS : []).map((q) => ({
+    ...q,
+    source: q.source || "orig",
+  }));
+
+  function sourceLabel(q) {
+    return q.source === "A011" ? `A011 #${q.sourceNo}` : `原題庫 #${q.id}`;
+  }
+
+  function sourceShortName(src) {
+    return src === "A011" ? "CERPS A011" : "原題庫";
+  }
 
   // ---- Duplicate detection (normalized prompt text + normalized options) ----
   function normalizeText(s) {
@@ -21,24 +32,30 @@
     return `${qNorm}::${optsNorm}`;
   }
 
-  const dupFirstMap = new Map(); // sig -> first id
-  const dupGroups = new Map();   // sig -> [ids]
-  const dupOfMap = new Map();    // id -> first id (if duplicate)
-
-  for (const item of QUESTIONS) {
-    const key = questionSignature(item);
-    if (!dupGroups.has(key)) {
-      dupGroups.set(key, [item.id]);
-      dupFirstMap.set(key, item.id);
-    } else {
-      dupGroups.get(key).push(item.id);
-      dupOfMap.set(item.id, dupFirstMap.get(key));
+  function buildDuplicateInfo(list) {
+    const firstMap = new Map();
+    const groups = new Map();
+    const dupIds = new Set();
+    for (const item of list) {
+      const key = questionSignature(item);
+      if (!groups.has(key)) {
+        groups.set(key, [item.id]);
+        firstMap.set(key, item.id);
+      } else {
+        groups.get(key).push(item.id);
+        dupIds.add(item.id);
+      }
     }
+    return { groups, dupIds };
   }
 
-  const duplicateIds = new Set(dupOfMap.keys());
+  const globalDupInfo = buildDuplicateInfo(QUESTIONS);
+  const dupGroups = globalDupInfo.groups;
+  const duplicateIds = globalDupInfo.dupIds;
   const byId = new Map(QUESTIONS.map((q) => [q.id, q]));
   const categories = [...new Set(QUESTIONS.map((q) => q.category))];
+  const origCount = QUESTIONS.filter((q) => q.source === "orig").length;
+  const a011Count = QUESTIONS.filter((q) => q.source === "A011").length;
 
   // ---- Persistent state ----
   function defaultState() {
@@ -52,6 +69,7 @@
       bestStreak: 0,
       lastSeqIndex: 0,
       opts: {
+        source: "ALL",
         category: "ALL",
         dedup: false,
         shuffleOptions: false,
@@ -164,13 +182,22 @@
     return base;
   }
 
-  function getFilteredPool(overrideCategory) {
+  function getFilteredPool(overrideCategory, overrideSource, overrideDedup) {
     const cat = overrideCategory ?? state.opts.category;
-    return QUESTIONS.filter((q) => {
+    const src = overrideSource ?? state.opts.source;
+    const dedup = overrideDedup ?? state.opts.dedup;
+    const base = QUESTIONS.filter((q) => {
+      if (src !== "ALL" && q.source !== src) return false;
       if (cat !== "ALL" && q.category !== cat) return false;
-      if (state.opts.dedup && duplicateIds.has(q.id)) return false;
       return true;
     });
+    if (!dedup) return base;
+    const info = buildDuplicateInfo(base);
+    return base.filter((q) => !info.dupIds.has(q.id));
+  }
+
+  function getSourcePool(src) {
+    return src === "ALL" ? QUESTIONS : QUESTIONS.filter((q) => q.source === src);
   }
 
   function getAnswerStats() {
@@ -178,7 +205,7 @@
     let correct = 0;
     let totalAttempts = 0;
     let totalCorrectAttempts = 0;
-    const pool = getFilteredPool("ALL");
+    const pool = getFilteredPool("ALL", "ALL", false);
     for (const q of pool) {
       const h = state.history[q.id];
       if (h && (h.correct + h.wrong > 0)) {
@@ -204,8 +231,17 @@
     return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
   }
 
-  // ---- Populate Category Selects ----
+  // ---- Populate Category & Source Selects ----
   function initSelects() {
+    const srcOpts =
+      `<option value="ALL">全部題庫 (${QUESTIONS.length})</option>` +
+      `<option value="orig">原題庫 (${origCount})</option>` +
+      `<option value="A011">CERPS A011 (${a011Count})</option>`;
+    $("filterSource").innerHTML = srcOpts;
+    $("bankSource").innerHTML = srcOpts;
+    $("filterSource").value = state.opts.source || "ALL";
+    $("bankSource").value = state.opts.source || "ALL";
+
     const opts = categories.map((c) => {
       const n = QUESTIONS.filter((q) => q.category === c).length;
       return `<option value="${escapeHtml(c)}">${escapeHtml(c)} (${n})</option>`;
@@ -233,7 +269,7 @@
     const uniqueCount = QUESTIONS.length - duplicateIds.size;
     $("brandSub").textContent = state.opts.dedup
       ? `去重後 ${uniqueCount} 題`
-      : `200 題完整題庫（含 ${duplicateIds.size} 重複）`;
+      : `${QUESTIONS.length} 題（含 ${duplicateIds.size} 重複）`;
   }
 
   // ---- Dashboard ----
@@ -241,14 +277,16 @@
     updateHeaderStats();
     const st = getAnswerStats();
     const filtered = getFilteredPool();
-    const uniqueTotal = QUESTIONS.length - duplicateIds.size;
+    const srcPool = getSourcePool(state.opts.source || "ALL");
+    const srcDupCount = buildDuplicateInfo(srcPool).dupIds.size;
+    const uniqueInSrc = srcPool.length - srcDupCount;
 
-    $("kpiTotal").textContent = state.opts.dedup ? uniqueTotal : QUESTIONS.length;
+    $("kpiTotal").textContent = state.opts.dedup ? uniqueInSrc : srcPool.length;
     $("kpiDupInfo").textContent = state.opts.dedup
-      ? `已隱藏 ${duplicateIds.size} 題重複題`
-      : `內含 ${duplicateIds.size} 題重複題`;
+      ? `已隱藏 ${srcDupCount} 題重複題`
+      : `內含 ${srcDupCount} 題重複題`;
     $("kpiAnswered").textContent = st.answered;
-    $("kpiProgressPct").textContent = `進度 ${Math.round((st.answered / QUESTIONS.length) * 100)}%`;
+    $("kpiProgressPct").textContent = `進度 ${st.total ? Math.round((st.answered / st.total) * 100) : 0}%`;
     $("kpiAccuracy").textContent = st.acc === null ? "--%" : `${st.acc}%`;
     $("kpiCorrectCount").textContent = `最近答對 ${st.correct} 題`;
     $("kpiWrong").textContent = state.wrongIds.length;
@@ -417,6 +455,7 @@
     $("btnToggleAnswer").textContent = showAns && !chosen ? "隱藏答案" : "看答案";
 
     $("qOriginalId").textContent = `#${q.id}`;
+    $("qSourceTag").textContent = sourceLabel(q);
     $("qCategory").textContent = q.category;
     $("qOrigWrongTag").classList.toggle("hidden", !q.origWrong);
 
@@ -735,13 +774,20 @@
   // ---- Question Bank Search View ----
   function renderBank() {
     const kw = $("bankSearch").value.trim().toLowerCase();
+    const src = $("bankSource").value;
     const cat = $("bankCategory").value;
     const showAns = $("bankShowAns").checked;
     const dedup = $("bankDedup").checked;
 
-    const list = QUESTIONS.filter((q) => {
+    const basePool = QUESTIONS.filter((q) => {
+      if (src !== "ALL" && q.source !== src) return false;
       if (cat !== "ALL" && q.category !== cat) return false;
-      if (dedup && duplicateIds.has(q.id)) return false;
+      return true;
+    });
+    const scopedDupInfo = buildDuplicateInfo(basePool);
+
+    const list = basePool.filter((q) => {
+      if (dedup && scopedDupInfo.dupIds.has(q.id)) return false;
 
       const h = state.history[q.id];
       if (bankStatusFilter === "unanswered" && h) return false;
@@ -757,7 +803,7 @@
       if (kw) {
         const cleanKw = kw.replace(/^#/, "");
         if (String(q.id) === cleanKw) return true;
-        const hay = `${q.id} ${q.category} ${q.q} ${q.options.join(" ")}`.toLowerCase();
+        const hay = `${q.id} ${sourceLabel(q)} ${sourceShortName(q.source)} ${q.category} ${q.q} ${q.options.join(" ")}`.toLowerCase();
         if (!hay.includes(kw)) return false;
       }
       return true;
@@ -795,6 +841,7 @@
           <div class="bank-item-head">
             <div class="tag-row">
               <span class="badge badge-id">#${q.id}</span>
+              <span class="badge badge-cat">${escapeHtml(sourceLabel(q))}</span>
               <span class="badge badge-cat">${escapeHtml(q.category)}</span>
               ${origBadge}
               ${histBadge}
@@ -874,6 +921,13 @@
     $("btnResume").addEventListener("click", () => startSession("sequential"));
     $("btnQuickOrigWrong").addEventListener("click", () => startSession("origWrong"));
 
+    $("filterSource").addEventListener("change", (e) => {
+      state.opts.source = e.target.value;
+      $("bankSource").value = e.target.value;
+      state.lastSeqIndex = 0;
+      saveState();
+      renderDashboard();
+    });
     $("filterCategory").addEventListener("change", (e) => {
       state.opts.category = e.target.value;
       state.lastSeqIndex = 0;
@@ -979,6 +1033,7 @@
 
     // Bank view
     $("bankSearch").addEventListener("input", renderBank);
+    $("bankSource").addEventListener("change", renderBank);
     $("bankCategory").addEventListener("change", renderBank);
     $("bankShowAns").addEventListener("change", renderBank);
     $("bankDedup").addEventListener("change", renderBank);
