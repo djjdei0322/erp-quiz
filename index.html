@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workflow ERP 刷題系統｜200 題完整題庫</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="brand" id="btnHomeLogo" type="button" title="返回首頁">
+        <span class="brand-mark">ERP</span>
+        <span class="brand-text">
+          <strong>Workflow ERP 刷題系統</strong>
+          <small id="brandSub">200 題完整題庫</small>
+        </span>
+      </button>
+
+      <nav class="top-nav" aria-label="主要導覽">
+        <button class="nav-tab active" data-view="dashboard" type="button">首頁</button>
+        <button class="nav-tab" data-view="bank" type="button">題庫總覽</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="mini-stat" title="目前已作答題數與正確率">
+          <span id="miniAnswered">0/200</span>
+          <span class="dot">·</span>
+          <span id="miniAccuracy">--%</span>
+          <span class="streak-pill hidden" id="miniStreak">🔥 0</span>
+        </div>
+        <button class="icon-btn hidden" id="btnOpenMap" type="button" title="題號導覽 (G)">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        </button>
+        <button class="icon-btn" id="btnTheme" type="button" title="切換深淺色主題">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ========== DASHBOARD VIEW ========== -->
+    <section id="viewDashboard" class="view active">
+      <div class="hero-card">
+        <div class="hero-copy">
+          <span class="eyebrow">鼎新 Workflow ERP / GP 配銷模組</span>
+          <h1>高效刷題，一次熟記 200 題</h1>
+          <p class="hero-desc">
+            完整收錄 200 道單選題（含原卷錯題標記），支援順序、隨機、模擬測驗、背題與錯題自動收集，進度自動儲存在瀏覽器。
+          </p>
+          <div class="hero-cta">
+            <button class="btn btn-primary" id="btnResume" type="button">開始順序刷題</button>
+            <button class="btn btn-secondary" id="btnQuickOrigWrong" type="button">重練原卷錯題 (5 題)</button>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">有效題數</span>
+            <strong class="kpi-value" id="kpiTotal">200</strong>
+            <small class="kpi-sub" id="kpiDupInfo">含 0 題重複題</small>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">已作答</span>
+            <strong class="kpi-value" id="kpiAnswered">0</strong>
+            <small class="kpi-sub" id="kpiProgressPct">進度 0%</small>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">正確率</span>
+            <strong class="kpi-value text-success" id="kpiAccuracy">--%</strong>
+            <small class="kpi-sub" id="kpiCorrectCount">答對 0 題</small>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">待複習錯題</span>
+            <strong class="kpi-value text-danger" id="kpiWrong">0</strong>
+            <small class="kpi-sub" id="kpiBookmarked">收藏 0 題</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter & Settings Panel -->
+      <div class="panel settings-panel">
+        <div class="settings-row">
+          <div class="setting-group">
+            <label for="filterCategory">模組範圍</label>
+            <select id="filterCategory" class="select">
+              <option value="ALL">全部模組</option>
+            </select>
+          </div>
+          <div class="setting-toggles">
+            <label class="toggle-chip" title="自動隱藏重複出現的題目（保留第一次出現）">
+              <input type="checkbox" id="optDedup" />
+              <span class="chip-ui">去除重複題</span>
+            </label>
+            <label class="toggle-chip" title="隨機打亂選項順序（含「以上皆是/皆非」等題型會自動跳過）">
+              <input type="checkbox" id="optShuffleOptions" />
+              <span class="chip-ui">智慧選項亂序</span>
+            </label>
+            <label class="toggle-chip" title="答對後自動延遲跳到下一題">
+              <input type="checkbox" id="optAutoNext" />
+              <span class="chip-ui">答對自動下一題</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Practice Modes -->
+      <div class="section-head">
+        <h2>選擇練習模式</h2>
+        <span class="muted" id="filteredCountHint">目前條件符合 200 題</span>
+      </div>
+      <div class="mode-grid">
+        <button class="mode-card" data-mode="sequential" type="button">
+          <span class="mode-icon icon-indigo">01</span>
+          <strong>順序刷題</strong>
+          <p>依題號逐題練習，支援續刷與即時對答案。</p>
+        </button>
+
+        <button class="mode-card" data-mode="random" type="button">
+          <span class="mode-icon icon-blue">⇄</span>
+          <strong>隨機刷題</strong>
+          <p>打亂出題順序，避免死記題號位置。</p>
+        </button>
+
+        <button class="mode-card" data-mode="study" type="button">
+          <span class="mode-icon icon-teal">◉</span>
+          <strong>背題模式</strong>
+          <p>直接標示正確答案，考前快速瀏覽記憶。</p>
+        </button>
+
+        <button class="mode-card" data-mode="wrong" type="button">
+          <span class="mode-icon icon-rose">!</span>
+          <strong>錯題複習</strong>
+          <p id="modeWrongDesc">練習答錯的題目與原卷錯題。</p>
+        </button>
+
+        <button class="mode-card" data-mode="bookmarks" type="button">
+          <span class="mode-icon icon-amber">★</span>
+          <strong>我的收藏</strong>
+          <p id="modeBookmarkDesc">針對標記星號的重點題目加強複習。</p>
+        </button>
+
+        <div class="mode-card mode-card-exam">
+          <div class="mode-exam-top">
+            <span class="mode-icon icon-purple">⏱</span>
+            <div>
+              <strong>模擬測驗</strong>
+              <p>計時作答，交卷後統一計分與檢討。</p>
+            </div>
+          </div>
+          <div class="exam-controls">
+            <select id="examCount" class="select select-sm" aria-label="模擬考題數">
+              <option value="20">20 題</option>
+              <option value="50" selected>50 題</option>
+              <option value="100">100 題</option>
+              <option value="200">全部符合題數</option>
+            </select>
+            <select id="examMinutes" class="select select-sm" aria-label="模擬考時間">
+              <option value="0">不限時</option>
+              <option value="15">15 分鐘</option>
+              <option value="30" selected>30 分鐘</option>
+              <option value="60">60 分鐘</option>
+              <option value="90">90 分鐘</option>
+            </select>
+            <button class="btn btn-primary btn-sm" id="btnStartExam" type="button">開始測驗</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Breakdown -->
+      <div class="panel">
+        <div class="section-head compact">
+          <h2>各模組掌握度</h2>
+          <span class="muted">點擊可只刷該模組</span>
+        </div>
+        <div class="cat-bars" id="catBars"></div>
+      </div>
+
+      <!-- Data Tools -->
+      <div class="panel data-panel">
+        <div>
+          <strong>學習紀錄管理</strong>
+          <p class="muted">所有作答、錯題與收藏紀錄自動儲存在本機瀏覽器。</p>
+        </div>
+        <div class="data-actions">
+          <button class="btn btn-ghost btn-sm" id="btnExport" type="button">匯出進度</button>
+          <label class="btn btn-ghost btn-sm file-label">
+            匯入進度
+            <input type="file" id="inputImport" accept="application/json" hidden />
+          </label>
+          <button class="btn btn-ghost btn-sm text-danger" id="btnReset" type="button">重置紀錄</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== QUIZ VIEW ========== -->
+    <section id="viewQuiz" class="view">
+      <div class="quiz-topbar">
+        <button class="btn btn-ghost btn-sm" id="btnExitQuiz" type="button">← 返回首頁</button>
+        <div class="quiz-meta-center">
+          <span class="badge badge-mode" id="quizModeBadge">順序刷題</span>
+          <span class="quiz-progress-text" id="quizCounter">1 / 200</span>
+          <span class="timer-pill hidden" id="quizTimer">30:00</span>
+        </div>
+        <div class="quiz-meta-right">
+          <button class="btn btn-ghost btn-sm hidden" id="btnSubmitExam" type="button">交卷</button>
+          <button class="btn btn-ghost btn-sm" id="btnToggleMapInline" type="button">題號</button>
+        </div>
+      </div>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="quizProgressFill"></div>
+      </div>
+
+      <article class="quiz-card">
+        <div class="quiz-card-head">
+          <div class="tag-row">
+            <span class="badge badge-id" id="qOriginalId">#1</span>
+            <span class="badge badge-cat" id="qCategory">訂單管理</span>
+            <span class="badge badge-warn hidden" id="qOrigWrongTag">原卷錯題</span>
+            <span class="badge badge-muted hidden" id="qDupTag">有重複題</span>
+          </div>
+          <div class="card-head-actions">
+            <button class="icon-pill" id="btnToggleAnswer" type="button" title="顯示/隱藏答案 (R)">
+              看答案
+            </button>
+            <button class="icon-pill star-btn" id="btnStar" type="button" title="收藏此題 (S)">
+              <span class="star-icon">☆</span>
+              <span class="star-label">收藏</span>
+            </button>
+          </div>
+        </div>
+
+        <h2 class="question-text" id="qText">題目載入中…</h2>
+        <div class="q-note hidden" id="qNote"></div>
+
+        <div class="options-list" id="optionsList" role="radiogroup" aria-label="選項"></div>
+
+        <div class="feedback-banner hidden" id="feedbackBanner"></div>
+
+        <div class="quiz-card-foot">
+          <button class="btn btn-secondary" id="btnPrev" type="button">← 上一題</button>
+          <button class="btn btn-ghost btn-sm hidden" id="btnRemoveWrong" type="button">移出錯題本</button>
+          <button class="btn btn-primary" id="btnNext" type="button">下一題 →</button>
+        </div>
+      </article>
+
+      <div class="shortcut-bar">
+        <span><kbd>A–D</kbd> 或 <kbd>1–4</kbd> 選答</span>
+        <span><kbd>←</kbd> <kbd>→</kbd> 換題</span>
+        <span><kbd>Enter</kbd> 下一題</span>
+        <span><kbd>S</kbd> 收藏</span>
+        <span><kbd>R</kbd> 顯示答案</span>
+        <span><kbd>G</kbd> 題號導覽</span>
+      </div>
+    </section>
+
+    <!-- ========== EXAM RESULT VIEW ========== -->
+    <section id="viewResult" class="view">
+      <div class="result-hero">
+        <div class="score-ring" id="scoreRing">
+          <strong id="resPct">0%</strong>
+          <span>正確率</span>
+        </div>
+        <div class="result-summary">
+          <span class="eyebrow">模擬測驗成績單</span>
+          <h2 id="resHeadline">測驗完成</h2>
+          <div class="result-stats">
+            <div><strong id="resRawScore">0 / 0</strong><span>原卷計分 (0.5分/題)</span></div>
+            <div><strong class="text-success" id="resCorrect">0</strong><span>答對</span></div>
+            <div><strong class="text-danger" id="resWrong">0</strong><span>答錯</span></div>
+            <div><strong id="resUnanswered">0</strong><span>未答</span></div>
+            <div><strong id="resDuration">00:00</strong><span>耗時</span></div>
+          </div>
+          <div class="hero-cta">
+            <button class="btn btn-primary" id="btnRetryExamWrong" type="button">重刷本次錯題</button>
+            <button class="btn btn-secondary" id="btnNewExam" type="button">再測一次</button>
+            <button class="btn btn-ghost" id="btnResultHome" type="button">返回首頁</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-head compact">
+          <h2>題目檢討</h2>
+          <div class="pill-tabs" id="resFilterTabs">
+            <button class="pill-tab active" data-filter="all" type="button">全部</button>
+            <button class="pill-tab" data-filter="wrong" type="button">錯題</button>
+            <button class="pill-tab" data-filter="unanswered" type="button">未答</button>
+            <button class="pill-tab" data-filter="correct" type="button">答對</button>
+          </div>
+        </div>
+        <div class="review-list" id="reviewList"></div>
+      </div>
+    </section>
+
+    <!-- ========== BANK SEARCH VIEW ========== -->
+    <section id="viewBank" class="view">
+      <div class="panel bank-toolbar">
+        <div class="bank-search-row">
+          <input type="search" id="bankSearch" class="input" placeholder="搜尋題目關鍵字、選項或題號（例如：結案碼、盤點、165）…" />
+          <select id="bankCategory" class="select">
+            <option value="ALL">全部模組</option>
+          </select>
+          <label class="toggle-chip">
+            <input type="checkbox" id="bankShowAns" checked />
+            <span class="chip-ui">顯示答案</span>
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="bankDedup" />
+            <span class="chip-ui">去除重複</span>
+          </label>
+        </div>
+        <div class="pill-tabs" id="bankStatusTabs">
+          <button class="pill-tab active" data-status="all" type="button">全部</button>
+          <button class="pill-tab" data-status="unanswered" type="button">未作答</button>
+          <button class="pill-tab" data-status="correct" type="button">答對</button>
+          <button class="pill-tab" data-status="wrong" type="button">答錯</button>
+          <button class="pill-tab" data-status="origWrong" type="button">原卷錯題</button>
+          <button class="pill-tab" data-status="bookmarked" type="button">收藏</button>
+          <button class="pill-tab" data-status="dup" type="button">重複題</button>
+        </div>
+        <div class="bank-count muted" id="bankCount">顯示 200 題</div>
+      </div>
+
+      <div class="bank-list" id="bankList"></div>
+    </section>
+  </main>
+
+  <!-- Question Navigator Drawer -->
+  <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
+  <aside class="drawer hidden" id="mapDrawer" aria-label="題號導覽">
+    <div class="drawer-head">
+      <div>
+        <strong>題號導覽</strong>
+        <small class="muted" id="mapSubtitle">共 200 題</small>
+      </div>
+      <button class="icon-btn" id="btnCloseMap" type="button" aria-label="關閉">✕</button>
+    </div>
+    <div class="map-legend">
+      <span><i class="lg lg-current"></i>目前</span>
+      <span><i class="lg lg-correct"></i>答對</span>
+      <span><i class="lg lg-wrong"></i>答錯</span>
+      <span><i class="lg lg-selected"></i>已選</span>
+      <span><i class="lg lg-star"></i>收藏</span>
+    </div>
+    <div class="map-grid" id="mapGrid"></div>
+  </aside>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
